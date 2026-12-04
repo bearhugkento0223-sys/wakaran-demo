@@ -358,7 +358,8 @@ const screens = {
     noChrome: true,
     render: () => `
       <div class="welcome">
-        <img class="welcome-icon" src="icons/icon-192.png" alt="" width="80" height="80">
+        <!-- アプリアイコン（icons/icon.svg と同じ絵。ファイルを読み込まずに表示できるよう直接書いている） -->
+        <svg class="welcome-icon" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" fill="#1F5FD6"/><path d="M110 110 h292 a50 50 0 0 1 50 50 v176 a50 50 0 0 1 -50 50 h-150 l-74 64 v-64 h-68 a50 50 0 0 1 -50 -50 v-176 a50 50 0 0 1 50 -50z" fill="#FFFFFF"/><path d="M196 178 v52" fill="none" stroke="#111111" stroke-width="34" stroke-linecap="round"/><path d="M196 178 h126 v40 q0 92 -100 132" fill="none" stroke="#111111" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></svg>
         <p class="welcome-name">ワカラン<small>（仮）</small></p>
         <p class="welcome-lead">課題がわからない人と、教えられる人をつなぐ。</p>
         <ol class="welcome-steps">

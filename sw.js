@@ -7,7 +7,7 @@
 // ・通信できない／3秒待っても返事がないとき … 保存しておいたファイルで表示する
 // ===========================================
 
-const CACHE_NAME = "wakaran-v2";
+const CACHE_NAME = "wakaran-v3";
 const NETWORK_TIMEOUT = 3000; // これ以上待たされたら、保存分を使う（ミリ秒）
 
 const APP_FILES = [
@@ -55,7 +55,9 @@ self.addEventListener("fetch", (event) => {
 async function networkFirst(req) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const res = await withTimeout(fetch(req), NETWORK_TIMEOUT);
+    // ブラウザの一時保存を使わず、毎回サーバーに「新しくなった？」と確認する
+    //（これがないと、公開しなおしても最大10分ほど古いファイルが表示されることがある）
+    const res = await withTimeout(fetch(req.url, { cache: "no-cache", credentials: "same-origin" }), NETWORK_TIMEOUT);
     if (res.ok) cache.put(req, res.clone());
     return res;
   } catch (e) {

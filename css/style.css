@@ -819,4 +819,4 @@ body.tut-on .chat-list { padding-bottom: 84px !important; }
 .simple-list li > span.row-buttons { flex-direction: row; gap: 8px; flex-shrink: 0; }
 
 /* はじめての画面のアプリアイコン */
-.welcome-icon { display: block; width: 80px; height: 80px; border-radius: 18px; margin-bottom: 16px; }
+.welcome-icon { display: block; flex-shrink: 0; width: 80px; height: 80px; border-radius: 18px; overflow: hidden; margin-bottom: 16px; }
