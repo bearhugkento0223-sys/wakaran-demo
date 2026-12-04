@@ -26,18 +26,25 @@ function timeAgo(time) {
 }
 
 // 名前の出し方（安全ルール）
-// 承認されるまでは「匿名ユーザー・◯年」、承認後の相手だけニックネームを出す
-function displayName(userId, post) {
+// フォローするまでは「匿名ユーザー」、フォローした相手だけニックネームを出す
+// （ランキングだけは例外で、全員の名前を出す）
+function isNameVisible(userId) {
+  return userId === db.meId || db.following.includes(userId);
+}
+
+// 名前だけ（「◯年」なし）。そのまま表示するときは esc() を通す
+function shortName(userId) {
   const user = getUser(userId);
   if (!user) return "退会したユーザー";
   if (userId === db.meId) return "あなた";
-  const myId = db.meId;
-  const isPartner =
-    post && post.approvedId &&
-    ((post.authorId === myId && post.approvedId === userId) ||
-     (post.approvedId === myId && post.authorId === userId));
-  if (isPartner) return `${esc(user.nickname)}・${user.grade}年`;
-  return `匿名ユーザー・${user.grade}年`;
+  return isNameVisible(userId) ? user.nickname : "匿名ユーザー";
+}
+
+// 名前＋学年（例：「匿名ユーザー・1年」）。安全に表示できる形で返す
+function displayName(userId) {
+  const user = getUser(userId);
+  if (!user || userId === db.meId) return esc(shortName(userId));
+  return `${esc(shortName(userId))}・${user.grade}年`;
 }
 
 const TYPE_LABEL = { teach: "教えて！", coop: "協力" };
@@ -104,7 +111,7 @@ function applicantSection(post) {
             </li>
           `).join("")}
         </ul>
-        <p class="note muted">承認すると、お互いのニックネームが表示され、コメントでやりとりできるようになります。</p>
+        <p class="note muted">承認すると、コメントでやりとりできるようになります。相手の名前は、フォローすると表示されます。</p>
       ` : `<p class="empty muted">まだ申請はありません</p>`}
     </section>
   `;
@@ -135,7 +142,7 @@ function applySection(post) {
     <section class="block">
       <p class="muted">申請 ${post.applicants.length}件</p>
       ${button}
-      <p class="note muted">申請しても、投稿者に承認されるまでお互いの名前は表示されません。</p>
+      <p class="note muted">承認されるとやりとりできます。お互いの名前は、フォローするまで表示されません。</p>
     </section>
   `;
 }
@@ -224,6 +231,8 @@ function hideUser(userId) {
   if (post && (name === "detail" || name === "chat") &&
       (post.authorId === userId || chatPartnerId(post) === userId)) {
     go("#/home");
+  } else if (name === "dm" && param === userId) {
+    go("#/talk");
   } else {
     render();
   }
@@ -242,7 +251,7 @@ function toast(message) {
 // やりとり画面の「役に立った」「完了」
 function pointActions(post, partner) {
   const isAuthor = post.authorId === db.meId;
-  const nick = esc(partner.nickname);
+  const nick = esc(shortName(partner.id));
 
   let helpful;
   if (isAuthor) {
@@ -269,6 +278,68 @@ function pointActions(post, partner) {
   `;
 }
 
+// メッセージ1件の吹き出し（やりとり画面・個別チャット共通）
+function chatMsg(c) {
+  const mine = c.userId === db.meId;
+  return `
+    <li class="chat-msg ${mine ? "is-mine" : ""}">
+      <p class="bubble">${esc(c.text).replace(/\n/g, "<br>")}</p>
+      <span class="chat-time muted">${mine ? "" : esc(shortName(c.userId)) + "・"}${timeAgo(c.at)}</span>
+    </li>
+  `;
+}
+
+// マッチングした（承認した・された）やりとりの一覧。新しいメッセージ順
+function matchedChats() {
+  return db.posts
+    .filter((p) => chatPartnerId(p) && !db.hiddenPosts.includes(p.id) && !db.blockedUsers.includes(chatPartnerId(p)))
+    .map((post) => ({ post, partner: getUser(chatPartnerId(post)), last: post.comments.slice(-1)[0] }))
+    .sort((a, b) => (b.last ? b.last.at : 0) - (a.last ? a.last.at : 0));
+}
+
+// チャット一覧の1行
+function talkRow({ href, name, sub, last, tag }) {
+  const preview = last
+    ? (last.userId === db.meId ? "あなた：" : "") + last.text.replace(/\n/g, " ")
+    : "まだメッセージはありません";
+  return `
+    <li>
+      <a class="talk-row" href="${href}">
+        <span class="talk-avatar" aria-hidden="true">${esc(name.slice(0, 1))}</span>
+        <span class="talk-main">
+          <span class="talk-top">
+            <b class="talk-name">${esc(name)}</b>
+            ${tag ? `<span class="talk-tag">${tag}</span>` : ""}
+            <span class="talk-time muted">${last ? timeAgo(last.at) : ""}</span>
+          </span>
+          <span class="talk-sub muted">${esc(sub)}</span>
+          <span class="talk-preview">${esc(preview)}</span>
+        </span>
+      </a>
+    </li>
+  `;
+}
+
+// 個別チャットの自動返信（発表用。本物のアプリでは相手が実際に書きます）
+const DM_REPLIES = [
+  "メッセージありがとうございます！どうしましたか？",
+  "なるほど、それなら一緒に見ましょうか。",
+  "空きコマなら図書館に行けますよ。",
+  "了解です、ではその時間で！",
+];
+function demoDmReply(userId) {
+  setTimeout(() => {
+    const msgs = db.dms[userId] || (db.dms[userId] = []);
+    const count = msgs.filter((m) => m.userId === userId).length;
+    msgs.push({ userId, text: DM_REPLIES[count % DM_REPLIES.length], at: Date.now() });
+    saveData();
+    if (location.hash === "#/dm/" + userId) {
+      render();
+      scrollChatToEnd();
+    }
+  }, 1500);
+}
+
 function scrollChatToEnd() {
   window.scrollTo(0, document.body.scrollHeight);
 }
@@ -287,12 +358,13 @@ const screens = {
     noChrome: true,
     render: () => `
       <div class="welcome">
+        <img class="welcome-icon" src="icons/icon-192.png" alt="" width="80" height="80">
         <p class="welcome-name">ワカラン<small>（仮）</small></p>
         <p class="welcome-lead">課題がわからない人と、教えられる人をつなぐ。</p>
         <ol class="welcome-steps">
           <li><b>投稿する</b><span>「教えて！」や「協力」で、困っていることを書く</span></li>
           <li><b>申請が届く</b><span>わかる人・一緒にやりたい人から申請が来る</span></li>
-          <li><b>承認してやりとり</b><span>承認した相手とだけ、名前を出してやりとり</span></li>
+          <li><b>承認してやりとり</b><span>承認した相手とやりとり。フォローすると名前が見える</span></li>
           <li><b>ポイントがたまる</b><span>「役に立った」「完了」でポイント。ランキングに載る</span></li>
         </ol>
         <button class="btn btn-block" type="button" data-action="tutorial-start">体験してみる（約1分）</button>
@@ -409,6 +481,7 @@ const screens = {
   // やりとり画面（承認後だけ開ける）
   chat: {
     title: "やりとり",
+    tab: "talk",
     back: true,
     render: (id) => {
       const post = getPost(id);
@@ -420,7 +493,7 @@ const screens = {
       return `
         <div class="chat-head">
           <div class="chat-head-row">
-            <p class="chat-partner">${esc(partner.nickname)}<span class="muted">${partner.grade}年・${esc(partner.faculty)}</span></p>
+            <p class="chat-partner">${esc(shortName(partner.id))}<span class="muted">${partner.grade}年・${esc(partner.faculty)}${isNameVisible(partner.id) ? "" : "・フォローすると名前が見えます"}</span></p>
             ${followButton(partner.id)}
           </div>
           <a class="chat-post muted" href="#/detail/${post.id}">投稿：${esc(post.title)}</a>
@@ -433,16 +506,8 @@ const screens = {
         ${pointActions(post, partner)}
 
         <ul class="chat-list" id="chatList">
-          <li class="chat-system muted">承認されました。ここから名前が表示されます</li>
-          ${post.comments.map((c) => {
-            const mine = c.userId === db.meId;
-            return `
-              <li class="chat-msg ${mine ? "is-mine" : ""}">
-                <p class="bubble">${esc(c.text).replace(/\n/g, "<br>")}</p>
-                <span class="chat-time muted">${mine ? "" : esc(getUser(c.userId).nickname) + "・"}${timeAgo(c.at)}</span>
-              </li>
-            `;
-          }).join("")}
+          <li class="chat-system muted">承認されました。コメントでやりとりできます（名前はフォローすると表示されます）</li>
+          ${post.comments.map(chatMsg).join("")}
           ${post.status === "done" ? `<li class="chat-system muted">このやりとりは完了しました</li>` : ""}
         </ul>
 
@@ -454,6 +519,91 @@ const screens = {
             <button class="btn btn-small" type="submit">送信</button>
           </div>
         </form>`}
+      `;
+    },
+  },
+
+  // チャット一覧（マッチングした人・フォロー中の人）
+  talk: {
+    title: "チャット",
+    tab: "talk",
+    render: () => {
+      const matched = matchedChats();
+      const follows = db.following
+        .filter((id) => !db.blockedUsers.includes(id))
+        .map(getUser).filter(Boolean)
+        .map((u) => ({ user: u, last: (db.dms[u.id] || []).slice(-1)[0] }))
+        .sort((a, b) => (b.last ? b.last.at : 0) - (a.last ? a.last.at : 0));
+
+      return `
+        <h2 class="talk-head">マッチングした人 <span class="muted">${matched.length}件</span></h2>
+        ${matched.length ? `
+          <ul class="talk-list">
+            ${matched.map(({ post, partner, last }) => talkRow({
+              href: "#/chat/" + post.id,
+              name: shortName(partner.id),
+              sub: "投稿：" + post.title,
+              last,
+              tag: post.status === "done" ? "完了" : "やりとり中",
+            })).join("")}
+          </ul>
+        ` : `<p class="empty muted">まだいません。申請が承認されると、ここに表示されます</p>`}
+
+        <h2 class="talk-head">フォロー中の人 <span class="muted">${follows.length}人</span></h2>
+        ${follows.length ? `
+          <ul class="talk-list">
+            ${follows.map(({ user, last }) => talkRow({
+              href: "#/dm/" + user.id,
+              name: shortName(user.id),
+              sub: `${user.grade}年・${user.faculty}`,
+              last,
+            })).join("")}
+          </ul>
+        ` : `<p class="empty muted">まだいません。やりとりした相手をフォローすると、ここから話せます</p>`}
+
+        <p class="note muted">安全のため、チャットできるのは「申請を承認した・された相手」と「フォローしている人」だけです。</p>
+      `;
+    },
+  },
+
+  // フォロー中の人との個別チャット
+  dm: {
+    title: "チャット",
+    tab: "talk",
+    back: true,
+    render: (userId) => {
+      const user = getUser(userId);
+      if (!user || db.blockedUsers.includes(userId)) {
+        return `<p class="empty muted">このユーザーとはチャットできません</p>`;
+      }
+      const following = db.following.includes(userId);
+      const msgs = db.dms[userId] || [];
+      return `
+        <div class="chat-head">
+          <div class="chat-head-row">
+            <p class="chat-partner">${esc(shortName(user.id))}<span class="muted">${user.grade}年・${esc(user.faculty)}</span></p>
+            ${followButton(user.id)}
+          </div>
+          <div class="safety">
+            <button type="button" data-action="block" data-user="${user.id}">ブロック</button>
+            <button type="button" data-action="report-user" data-user="${user.id}">通報</button>
+          </div>
+        </div>
+
+        <ul class="chat-list" id="chatList">
+          ${msgs.length ? "" : `<li class="chat-system muted">${esc(shortName(user.id))}さんとのチャットです。課題のことなど気軽に話しかけてみましょう</li>`}
+          ${msgs.map(chatMsg).join("")}
+          ${following ? "" : `<li class="chat-system muted">フォローを外したため、メッセージは送れません</li>`}
+        </ul>
+
+        ${following ? `
+        <form class="chat-form" id="chatForm" data-dm="${user.id}">
+          <button class="chip" type="button" data-action="meet">会う約束を提案</button>
+          <div class="chat-input-row">
+            <textarea class="input chat-input" name="text" rows="1" placeholder="メッセージを入力"></textarea>
+            <button class="btn btn-small" type="submit">送信</button>
+          </div>
+        </form>` : ""}
       `;
     },
   },
@@ -501,7 +651,7 @@ const screens = {
               placeholder="どこまでわかっていて、どこでつまずいているかを書くと伝わりやすいです"></textarea>
           </label>
 
-          <p class="note muted">申請が承認されるまで、あなたの名前は相手に表示されません（「匿名ユーザー・${me().grade}年」と表示されます）。</p>
+          <p class="note muted">相手にフォローされるまで、あなたの名前は表示されません（「匿名ユーザー・${me().grade}年」と表示されます）。</p>
 
           <button class="btn btn-block" type="submit">投稿する</button>
         </form>
@@ -580,7 +730,10 @@ const screens = {
             ${follows.map((u) => `
               <li>
                 <span>${esc(u.nickname)}<small class="muted">${u.grade}年・${esc(u.faculty)}</small></span>
-                ${followButton(u.id)}
+                <span class="row-buttons">
+                  <a class="btn btn-small" href="#/dm/${u.id}">話す</a>
+                  ${followButton(u.id)}
+                </span>
               </li>
             `).join("")}
           </ul>
@@ -608,7 +761,7 @@ const screens = {
           </li>
           ${blocked.map((u) => `
             <li class="sub-row">
-              <span>${esc(u.nickname)}<small class="muted">${u.grade}年</small></span>
+              <span>${esc(shortName(u.id))}<small class="muted">${u.grade}年</small></span>
               <button class="btn btn-outline btn-small" type="button" data-action="unblock" data-user="${u.id}">解除</button>
             </li>
           `).join("")}
@@ -709,7 +862,7 @@ document.addEventListener("click", (e) => {
     const name = getUser(id).nickname;
     if (db.following.includes(id)) {
       db.following = db.following.filter((f) => f !== id);
-      toast(`${name}さんのフォローをやめました`);
+      toast(`フォローをやめました`);
     } else {
       db.following.push(id);
       toast(`${name}さんをフォローしました`);
@@ -785,7 +938,7 @@ document.addEventListener("click", (e) => {
     addPoints(partnerId, POINTS.helpful, "役に立ったをもらった");
     saveData();
     render();
-    toast(`${getUser(partnerId).nickname}さんに +${POINTS.helpful}pt を送りました`);
+    toast(`${shortName(partnerId)}さんに +${POINTS.helpful}pt を送りました`);
   }
 
   if (action === "done") {
@@ -845,9 +998,21 @@ function checkedCourses() {
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "chatForm") return;
   e.preventDefault();
-  const post = getPost(e.target.dataset.id);
   const text = e.target.elements.text.value.trim();
   if (!text) return;
+
+  // フォロー中の人との個別チャット
+  const dmUser = e.target.dataset.dm;
+  if (dmUser) {
+    (db.dms[dmUser] || (db.dms[dmUser] = [])).push({ userId: db.meId, text, at: Date.now() });
+    saveData();
+    render();
+    scrollChatToEnd();
+    demoDmReply(dmUser);
+    return;
+  }
+
+  const post = getPost(e.target.dataset.id);
   post.comments.push({ userId: db.meId, text, at: Date.now() });
   saveData();
   render();
@@ -912,7 +1077,8 @@ document.addEventListener("keydown", (e) => {
 function renderAndScroll() {
   render();
   // やりとり画面は最新のコメント（いちばん下）を、ほかの画面は一番上を表示
-  if (currentRoute().name === "chat") scrollChatToEnd();
+  const routeName = currentRoute().name;
+  if (routeName === "chat" || routeName === "dm") scrollChatToEnd();
   else window.scrollTo(0, 0);
 }
 

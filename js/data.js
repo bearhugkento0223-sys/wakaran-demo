@@ -5,7 +5,7 @@
 // ===========================================
 
 // データの形を変えたら末尾の数字を上げる（古い保存データを使わず、新しい初期データで始まる）
-const STORAGE_KEY = "wakaran-demo-v3";
+const STORAGE_KEY = "wakaran-demo-v4";
 
 // 「◯分前」を作るための基準
 const MIN = 60 * 1000;
@@ -121,7 +121,16 @@ function createInitialData() {
       },
     ],
 
-    following: [],     // フォローしている人の id
+    // フォローしている人の id（前に教えてもらったパウロを、最初からフォロー中にしておく）
+    following: ["u7"],
+    // フォロー中の人との個別チャット（相手の id ごとのメッセージ）
+    dms: {
+      u7: [
+        { userId: "u7", text: "この前の企業論のレポート、提出できましたか？", at: now - 2 * DAY },
+        { userId: "me", text: "できました！パウロさんのおかげです。ありがとうございました。", at: now - 2 * DAY + 20 * MIN },
+        { userId: "u7", text: "よかったです！また何かあれば気軽に聞いてくださいね。", at: now - 2 * DAY + 40 * MIN },
+      ],
+    },
     blockedUsers: [],  // ブロックした人の id
     hiddenPosts: [],   // 通報して非表示にした投稿の id
     pointLog: [],      // 自分のポイントの記録（いつ・何で・何pt）

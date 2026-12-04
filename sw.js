@@ -7,7 +7,7 @@
 // ・通信できない／3秒待っても返事がないとき … 保存しておいたファイルで表示する
 // ===========================================
 
-const CACHE_NAME = "wakaran-v1";
+const CACHE_NAME = "wakaran-v2";
 const NETWORK_TIMEOUT = 3000; // これ以上待たされたら、保存分を使う（ミリ秒）
 
 const APP_FILES = [
@@ -17,6 +17,11 @@ const APP_FILES = [
   "./js/data.js",
   "./js/tutorial.js",
   "./js/app.js",
+  "./manifest.webmanifest",
+  "./icons/icon.svg",
+  "./icons/favicon-32.png",
+  "./icons/apple-touch-icon.png",
+  "./icons/icon-192.png",
 ];
 
 // 最初に開いたとき：アプリのファイルを保存

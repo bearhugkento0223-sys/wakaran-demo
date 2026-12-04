@@ -792,3 +792,31 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* 体験中はコメント欄を少しでも広く（「会う約束」ボタンは自由に見るときだけ） */
 body.tut-on .chat-form .chip { display: none; }
 body.tut-on .chat-list { padding-bottom: 84px !important; }
+
+/* ===== チャット一覧 ===== */
+.talk-head { display: flex; align-items: baseline; gap: 8px; }
+.talk-list { list-style: none; margin: 0 0 8px; padding: 0; border-top: 1px solid var(--line); }
+.talk-list li { border-bottom: 1px solid var(--line); }
+.talk-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; min-height: 64px; }
+.talk-row:active { background: var(--accent-weak); }
+.talk-avatar {
+  flex-shrink: 0;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 16px;
+}
+.talk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.45; }
+.talk-top { display: flex; align-items: center; gap: 8px; }
+.talk-name { font-size: 16px; }
+.talk-tag { font-size: 11px; color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 0 6px; line-height: 1.6; }
+.talk-time { margin-left: auto; font-size: 12px; flex-shrink: 0; }
+.talk-sub, .talk-preview { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.talk-preview { font-size: 14px; color: var(--text); }
+
+/* マイページのフォロー一覧：「話す」と「フォロー中」を横に並べる */
+.simple-list li > span.row-buttons { flex-direction: row; gap: 8px; flex-shrink: 0; }
+
+/* はじめての画面のアプリアイコン */
+.welcome-icon { display: block; width: 80px; height: 80px; border-radius: 18px; margin-bottom: 16px; }

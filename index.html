@@ -9,6 +9,12 @@
   <!-- フォントは表示を待たせないよう後から読み込む（読み込めなくてもスマホの日本語フォントで表示） -->
   <link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <meta name="theme-color" content="#ffffff">
+  <!-- アプリアイコン（ブラウザのタブ・スマホのホーム画面） -->
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="ワカラン">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -48,6 +54,10 @@
       <a class="tab" href="#/post" data-tab="post">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
         <span>投稿</span>
+      </a>
+      <a class="tab" href="#/talk" data-tab="talk">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>
+        <span>チャット</span>
       </a>
       <a class="tab" href="#/ranking" data-tab="ranking">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12h4v8M10 20V6h4v14M16 20v-5h4v5"/></svg>

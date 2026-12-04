@@ -18,7 +18,7 @@ const Tutorial = (() => {
   };
 
   const PARTNER_COMMENT =
-    "承認ありがとうございます、ヨハネです！リーンキャンバスは、まず「課題」と「顧客セグメント」から埋めると書きやすいですよ。ぼくが先週書いたものを見せながら、順番に説明しますね。";
+    "承認ありがとうございます！リーンキャンバスは、まず「課題」と「顧客セグメント」から埋めると書きやすいですよ。ぼくが先週書いたものを見せながら、順番に説明しますね。";
 
   let applyTimer = null;
   let commentTimer = null;
@@ -80,7 +80,7 @@ const Tutorial = (() => {
               target: `[data-action="approve"][data-user="${PARTNER_ID}"]` }
           : { step: 3, bar: "申請が届きました！", goto: ["投稿を開く", "#/detail/" + postId] };
       case "waitComment":
-        return { step: 4, bar: "承認すると、相手の名前が表示されます。コメントを待っています…",
+        return { step: 4, bar: "承認しました！相手からのコメントを待っています…",
           wait: true, goto: onChat ? null : ["やりとりを開く", "#/chat/" + postId] };
       case "helpful":
         return onChat
@@ -96,7 +96,7 @@ const Tutorial = (() => {
           : { step: 4, bar: "あと少し！", goto: ["やりとりを開く", "#/chat/" + postId] };
       case "follow":
         return onChat
-          ? { step: 5, bar: "最後に、教えてくれた人をフォローしよう",
+          ? { step: 5, bar: "最後に、教えてくれた人をフォローしよう。フォローすると名前が見えます",
               bubble: "ここを押してフォロー", target: ".follow-btn" }
           : { step: 5, bar: "最後のステップです", goto: ["やりとりを開く", "#/chat/" + postId] };
       default:
@@ -186,7 +186,7 @@ const Tutorial = (() => {
         // 新しいコメントを見せつつ、上のボタンも見えるように一番上へ
         window.scrollTo(0, 0);
       }
-      toast(`${getUser(PARTNER_ID).nickname}さんからコメントが届きました`);
+      toast(`${shortName(PARTNER_ID)}さんからコメントが届きました`);
     }, 2000);
   }
 
@@ -378,8 +378,8 @@ const Tutorial = (() => {
         ["履修している授業を登録する", "授業ごとに投稿が見られる"],
         ["「教えて！」「協力」で投稿する", "わからない・一緒にやりたいを気軽に"],
         ["わかる人・やりたい人が「申請」する", "承認されるまでは匿名で安心"],
-        ["承認すると、コメントや会って教えてもらえる", "ここで初めてニックネームが見える"],
-        ["教えてくれた人・協力した人をフォロー", "また頼れる相手が見つかる"],
+        ["承認すると、コメントや会って教えてもらえる", "承認後も、名前はまだ匿名のまま"],
+        ["教えてくれた人・協力した人をフォロー", "フォローして初めて名前が見える"],
         ["ポイントをゲットして、ランキングに載る", "「役に立った」「完了」でだけポイントが入る"],
       ];
       return `
